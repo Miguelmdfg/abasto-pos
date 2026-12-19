@@ -1,37 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { readLocalStorage, writeLocalStorage } from './storage';
 import { isSupabaseConfigured, supabase } from './supabase';
-
-export type UserRole = 'dueno' | 'cajero';
+import { AuthContext, type AuthContextValue, type AuthUser, type UserRole } from './auth-context';
+import { isNetworkError } from './network-retry';
 
 const DEMO_AUTH_ENABLED = import.meta.env.DEV && import.meta.env.VITE_DEMO_AUTH === 'true';
 
-export type AuthUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  avatarPath?: string | null;
-};
-
-type AuthContextValue = {
-  user: AuthUser | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<string | null>;
-  loginDemo: (user: AuthUser) => void;
-  updateAvatarPath: (path: string) => Promise<string | null>;
-  logout: () => void;
-};
-
 const AUTH_KEY = 'abasto.auth.user';
-
-const ROLE_ALLOWED_ROUTES: Record<UserRole, string[]> = {
-  dueno: ['/', '/pos', '/sales-history', '/reports', '/cash-closures', '/inventory', '/inventory-import', '/suppliers', '/users', '/debts', '/costs', '/settings'],
-  cajero: ['/pos', '/inventory', '/debts'],
-};
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 function normalizeRole(value: unknown): UserRole | null {
   if (value === 'cajero') return 'cajero';
@@ -142,21 +117,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return 'La autenticación no está disponible en este entorno.';
         }
 
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error || !data.user) return error?.message ?? 'No se pudo iniciar sesión.';
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error || !data.user) {
+            if (isNetworkError(error)) {
+              return 'No se pudo conectar con el servidor de autenticación. Verifica tu conexión y la configuración de CORS.';
+            }
+            return error?.message ?? 'No se pudo iniciar sesión.';
+          }
 
-        const { data: profile, error: profileError } = await loadProfile(supabase, data.user.id);
+          const { data: profile, error: profileError } = await loadProfile(supabase, data.user.id);
 
-        if (profileError || !profile) return 'El usuario no tiene un perfil configurado.';
-        if (!profile.active) return 'Tu cuenta está desactivada. Contacta al administrador.';
-        setUser({
-          id: profile.id,
-          name: profile.name,
-          email: profile.email,
-          role: normalizeRole(profile.role) ?? 'cajero',
-          avatarPath: getAvatarPath(profile),
-        });
-        return null;
+          if (profileError || !profile) return 'El usuario no tiene un perfil configurado.';
+          if (!profile.active) return 'Tu cuenta está desactivada. Contacta al administrador.';
+          setUser({
+            id: profile.id,
+            name: profile.name,
+            email: profile.email,
+            role: normalizeRole(profile.role) ?? 'cajero',
+            avatarPath: getAvatarPath(profile),
+          });
+          return null;
+        } catch (error) {
+          if (isNetworkError(error)) {
+            return 'No se pudo conectar con el servidor de autenticación. Verifica tu conexión y la configuración de CORS.';
+          }
+          return error instanceof Error ? error.message : 'No se pudo iniciar sesión.';
+        }
       },
       loginDemo(nextUser) {
         if (!import.meta.env.DEV || import.meta.env.VITE_DEMO_AUTH !== 'true') return;
@@ -182,19 +169,3 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-  return context;
-}
-
-export function canAccessPath(role: UserRole, path: string): boolean {
-  const allowed = ROLE_ALLOWED_ROUTES[role] ?? [];
-  return allowed.includes(path);
-}
-
-export function getRoleLabel(role: UserRole): string {
-  return role === 'dueno' ? 'Dueño' : 'Cajero';
-}

@@ -1,8 +1,9 @@
 import { Button, Card, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type AuthUser, useAuth } from '../lib/auth';
+import { type AuthUser, useAuth } from '../lib/auth-context';
 import { supabase } from '../lib/supabase';
+import { isNetworkError } from '../lib/network-retry';
 
 const DEMO_AUTH_ENABLED = import.meta.env.DEV && import.meta.env.VITE_DEMO_AUTH === 'true';
 
@@ -96,7 +97,11 @@ export function Login() {
 
       setInfo('Revisa tu correo. Te enviamos un enlace para restablecer la contraseña.');
     } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : 'No se pudo enviar el enlace de recuperación.');
+      setError(resetError instanceof Error && isNetworkError(resetError)
+        ? 'No se pudo conectar con el servidor de autenticación. Verifica tu conexión y la configuración de CORS.'
+        : resetError instanceof Error
+          ? resetError.message
+          : 'No se pudo enviar el enlace de recuperación.');
     } finally {
       setIsSendingReset(false);
     }

@@ -74,6 +74,14 @@ Definidos en [frontend/src/lib/auth.tsx](frontend/src/lib/auth.tsx).
 | [docs/04-scope-cliente.md](docs/04-scope-cliente.md)                             | Scope para discusión con el cliente — decisiones, propuestas, dudas|
 | [docs/requerimientos.md](docs/requerimientos.md)                                 | Especificación funcional del producto                              |
 | [docs/STITCH-BRIEF-VISUALES-MODULOS.md](docs/STITCH-BRIEF-VISUALES-MODULOS.md)   | Brief visual de módulos (diseño)                                   |
+| [docs/08-checklist-preventa.md](docs/08-checklist-preventa.md)                   | Preparación antes de entregar el producto a un cliente             |
+| [docs/09-manual-operacion.md](docs/09-manual-operacion.md)                       | Guía inicial para dueño y cajero                                   |
+| [docs/10-despliegue-y-entornos.md](docs/10-despliegue-y-entornos.md)             | Ambientes, variables y orden de despliegue                         |
+| [docs/11-escenarios-demo.md](docs/11-escenarios-demo.md)                         | Escenarios de prueba y demostración                                |
+| [docs/12-politica-privacidad.md](docs/12-politica-privacidad.md)                 | Plantilla legal de privacidad                                      |
+| [docs/13-terminos-y-condiciones.md](docs/13-terminos-y-condiciones.md)           | Plantilla legal de términos y condiciones                          |
+| [docs/14-cookies-y-retencion.md](docs/14-cookies-y-retencion.md)                 | Política de almacenamiento y conservación                          |
+| [docs/15-puerta-release.md](docs/15-puerta-release.md)                           | Comando y criterios locales antes de evaluar un release            |
 
 ## Limitaciones conocidas
 
@@ -84,5 +92,5 @@ Definidos en [frontend/src/lib/auth.tsx](frontend/src/lib/auth.tsx).
 - **Datos demo:** productos y ventas iniciales vienen de `frontend/src/mocks/`.
 - **Cambios de esquema pendientes:** no desplegar crédito, BCV, importación, administración ni configuración de métodos de pago hasta generar una copia restaurable y validar cada migración. Ver [supabase/README.md](supabase/README.md) y [docs/06-plan-implementacion.md](docs/06-plan-implementacion.md).
 - **Reportes:** existe una página para filtrar ventas por fecha y exportar CSV; aún no incluye PDF/Excel ni sustituye reportes contables completos.
-- **Costos:** la página es una calculadora en memoria; sus parámetros y precios manuales no se guardan al salir.
+- **Costos:** la calculadora guarda sus parámetros y precios manuales en `localStorage` del navegador; todavía no existe persistencia compartida del modelo en Supabase.
 - **Módulos de administración preparados localmente:** directorio CRUD de proveedores, invitación/gestión de usuarios, importación Excel con previsualización, alertas de crédito y exportación CSV de ventas/cierres. Sus migraciones y Edge Functions aún no están desplegadas en Supabase. Faltan exportaciones PDF/Excel y vincular proveedores con compras. Detalle en [docs/01-estado-implementacion.md](docs/01-estado-implementacion.md) y [supabase/README.md](supabase/README.md).

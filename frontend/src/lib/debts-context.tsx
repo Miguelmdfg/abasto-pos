@@ -8,7 +8,8 @@ import {
 } from './credit-api';
 import type { CreditAccountRow } from './credit-api';
 import { isSupabaseConfigured } from './supabase';
-import { useAuth } from './auth';
+import { useAuth } from './auth-context';
+import { withRetry } from './network-retry';
 
 export type Abono = {
   id: string | number;
@@ -139,7 +140,7 @@ export function DebtsProvider({ children }: { children: React.ReactNode }) {
     }
     setIsLoading(true);
     try {
-      const rows = await listRemoteCreditAccounts();
+      const rows = await withRetry(listRemoteCreditAccounts, { attempts: 3, delayMs: 400 });
       setDebtsState(mapCreditAccounts(rows));
       setError(null);
       return true;

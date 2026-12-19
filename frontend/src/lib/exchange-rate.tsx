@@ -2,6 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { readLocalStorage, writeLocalStorage } from './storage';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { isNetworkError, withRetry } from './network-retry';
 
 const RATE_KEY = 'abasto.exchangeRate.value';
 const UPDATED_AT_KEY = 'abasto.exchangeRate.updatedAt';
@@ -46,16 +47,21 @@ export function ExchangeRateProvider({ children }: { children: React.ReactNode }
       setError(null);
       return true;
     }
+    const rateClient = supabase;
 
     setIsLoading(true);
     try {
-      const { data, error: queryError } = await supabase
+      const { data, error: queryError } = await withRetry(async () => rateClient
         .from('exchange_rates')
         .select('value, created_at')
         .eq('rate_type', 'bcv')
         .eq('source', 'bcv')
         .is('valid_to', null)
-        .maybeSingle();
+        .maybeSingle(), {
+        attempts: 3,
+        delayMs: 400,
+        shouldRetry: (error) => !isNetworkError(error),
+      });
 
       if (queryError || !data) {
         setError(queryError

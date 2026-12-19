@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { readLocalStorage, writeLocalStorage } from './storage';
 import { loadRemoteAppSettings, saveRemoteAppSettings } from './app-settings-api';
 import { isSupabaseConfigured } from './supabase';
-import { useAuth } from './auth';
+import { useAuth } from './auth-context';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

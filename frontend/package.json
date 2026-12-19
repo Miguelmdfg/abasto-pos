@@ -8,6 +8,8 @@
     "build": "node node_modules/typescript/bin/tsc -b && vite build",
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
     "test": "node node_modules/vitest/vitest.mjs run",
+    "release-check": "node scripts/release-check.mjs",
+    "release": "npm run lint && npm run test && npm run build && npm run release-check",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -2,7 +2,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { readLocalStorage, writeLocalStorage } from './storage';
 import { isSupabaseConfigured, supabase } from './supabase';
-import { useAuth } from './auth';
+import { useAuth } from './auth-context';
+import { withRetry } from './network-retry';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -87,11 +88,11 @@ export function SalesHistoryProvider({ children }: { children: React.ReactNode }
     }
     const salesClient = client;
 
-    const { data, error } = await salesClient
+    const { data, error } = await withRetry(async () => salesClient
       .from('sales')
       .select('id, code, created_at, cashier_id, total_bs, exchange_rate_bcv, sale_items(product_id, name_snapshot, quantity, unit_price_bs), sale_payments(method, amount, currency, amount_bs, reference, bank)')
       .order('created_at', { ascending: false })
-      .limit(MAX_RECORDS);
+      .limit(MAX_RECORDS), { attempts: 3, delayMs: 400 });
 
     if (error || !data) {
       setRefreshError('No se pudo actualizar el historial de ventas. Comprueba la conexión e inténtalo de nuevo.');

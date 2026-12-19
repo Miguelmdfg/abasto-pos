@@ -4,4 +4,22 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('@e965/xlsx')) return 'xlsx';
+          if (id.includes('@heroui')) return 'heroui';
+          if (id.includes('@supabase')) return 'supabase';
+          if (
+            id.includes('/node_modules/react/')
+            || id.includes('/node_modules/react-dom/')
+            || id.includes('/node_modules/react-router')
+            || id.includes('/node_modules/scheduler/')
+          ) return 'react-vendor';
+          return undefined;
+        },
+      },
+    },
+  },
 });

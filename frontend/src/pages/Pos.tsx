@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDebts, type DebtItem } from '../lib/debts-context';
 import { useExchangeRate } from '../lib/exchange-rate';
-import { useAuth } from '../lib/auth';
+import { useAuth } from '../lib/auth-context';
 import { useI18n } from '../lib/i18n';
 import { useRateHistory } from '../lib/rate-history';
 import { useSettings } from '../lib/settings-context';
@@ -14,6 +14,8 @@ import { createRemoteSale, type SalePaymentInput } from '../lib/sales-api';
 import { createRemoteCreditSale } from '../lib/credit-api';
 import { closeRemoteShift, openRemoteShift } from '../lib/shift-api';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { buildMixedPayments } from '../lib/pos-payments';
+import { recordActionAudit } from '../lib/action-audit';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1079,6 +1081,13 @@ export function Pos() {
         initialAmountBs: input.initialAmountBs,
         initialAmountUsd: input.initialAmountUsd,
       });
+      recordActionAudit({
+        actorId: user?.id ?? 'desconocido',
+        actorName: cashierName,
+        action: 'shift_opened',
+        reference: shiftCode,
+        detail: `Caja abierta con ${round2(input.initialAmountBs)} Bs y ${round2(input.initialAmountUsd)} USD`,
+      });
       await refreshCurrentShift();
     } catch (openError) {
       setError(openError instanceof Error ? openError.message : 'No se pudo abrir la caja.');
@@ -1145,31 +1154,24 @@ export function Pos() {
     try {
       const saleCode = `VTA-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Date.now().toString().slice(-6)}`;
       const cashAmount = extra.monto_efectivo ? Number(extra.monto_efectivo) : 0;
-      const cashAmountBs = extra.moneda_efectivo === 'usd' ? cashAmount * rate : cashAmount;
+      let payment: SalePaymentInput[];
       const paymentMethodCode = paymentMethod === 'efectivo_bs' ? 'EFECTIVO_BS'
         : paymentMethod === 'efectivo_usd' ? 'EFECTIVO_USD'
         : paymentMethod === 'pagomovil' ? 'PAGO_MOVIL'
         : paymentMethod === 'punto_venta' ? 'PUNTO_VENTA'
         : 'TRANSFERENCIA';
-      const payment: SalePaymentInput[] = paymentMethod === 'mixto'
-        ? [
-            {
-              method: paymentMethodCode,
-              amount: Math.max(0, total - cashAmountBs),
-              currency: 'BS' as const,
-              amount_bs: Math.max(0, total - cashAmountBs),
-              reference: extra.referencia,
-              bank: extra.banco,
-            },
-            ...(cashAmount > 0 ? [{
-              method: extra.moneda_efectivo === 'usd' ? 'EFECTIVO_USD' as const : 'EFECTIVO_BS' as const,
-              amount: cashAmount,
-              currency: extra.moneda_efectivo === 'usd' ? 'USD' as const : 'BS' as const,
-              amount_bs: cashAmountBs,
-              ...(extra.moneda_efectivo === 'usd' ? { exchange_rate_snapshot: rate } : {}),
-            }] : []),
-          ]
-        : [{
+      if (paymentMethod === 'mixto') {
+        const mixed = buildMixedPayments(total, {
+          amount: cashAmount,
+          currency: extra.moneda_efectivo ?? 'bs',
+          exchangeRate: rate,
+          reference: extra.referencia,
+          bank: extra.banco,
+        });
+        if (!mixed.ok) throw new Error(mixed.error);
+        payment = mixed.payments;
+      } else {
+        payment = [{
             method: paymentMethodCode,
             amount: paymentMethod === 'efectivo_usd' ? total / rate : total,
             currency: paymentMethod === 'efectivo_usd' ? 'USD' as const : 'BS' as const,
@@ -1178,6 +1180,7 @@ export function Pos() {
             reference: extra.referencia,
             bank: extra.banco,
           }];
+      }
 
       if (payment.some((item) => item.amount_bs <= 0)) {
         throw new Error('Los montos del pago mixto deben cubrir el total de la venta.');
@@ -1190,6 +1193,13 @@ export function Pos() {
         exchangeRateBcv: rate,
       });
       setLastSaleId(record.code);
+      recordActionAudit({
+        actorId: user?.id ?? 'desconocido',
+        actorName: cashierName,
+        action: 'sale_created',
+        reference: record.code,
+        detail: `Venta registrada por ${round2(total)} Bs`,
+      });
       setSalesRefreshWarning(false);
       setCart([]);
       setPaymentMethod(null);
@@ -1229,6 +1239,13 @@ export function Pos() {
         exchangeRateBcv: rate,
       });
       setLastSaleId(sale.code);
+      recordActionAudit({
+        actorId: user?.id ?? 'desconocido',
+        actorName: cashierName,
+        action: 'credit_sale_created',
+        reference: sale.code,
+        detail: `Venta a crédito registrada por ${round2(total)} Bs`,
+      });
       setSalesRefreshWarning(false);
       setCart([]);
       setPaymentMethod(null);
@@ -1546,6 +1563,13 @@ export function Pos() {
                   countedAmountBs: data.efectivoBolivares,
                   countedAmountUsd: data.efectivoDivisas,
                   exchangeRateBcv: rate,
+                });
+                recordActionAudit({
+                  actorId: user?.id ?? 'desconocido',
+                  actorName: cashierName,
+                  action: 'shift_closed',
+                  reference: currentShift?.code ?? 'turno-sin-codigo',
+                  detail: `Caja cerrada con diferencia ${round2(data.diferencia)} Bs`,
                 });
                 await refreshCurrentShift();
                 return;

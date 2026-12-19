@@ -1,7 +1,8 @@
 import { Button, Separator } from '@heroui/react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { canAccessPath, getRoleLabel, useAuth } from '../lib/auth';
+import { useAuth } from '../lib/auth-context';
+import { canAccessPath, getRoleLabel } from '../lib/auth-helpers';
 import { useI18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
 import { IconBoxes, IconCosts, IconDebt, IconGrid, IconHistory, IconReceipt, IconSettings } from './icons';

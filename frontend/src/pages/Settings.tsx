@@ -8,6 +8,12 @@ import { useSearchParams } from 'react-router-dom';
 import { SectionTabs } from '../components/SectionTabs';
 import { UserManagement } from './UserManagement';
 import { useI18n } from '../lib/i18n';
+import {
+  clearActionAudit,
+  exportActionAuditCsv,
+  exportActionAuditJson,
+  getActionAuditEvents,
+} from '../lib/action-audit';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -124,6 +130,24 @@ export function Settings() {
 
   const [showReset, setShowReset] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [auditVersion, setAuditVersion] = useState(0);
+
+  function downloadAudit(format: 'csv' | 'json') {
+    const content = format === 'csv'
+      ? exportActionAuditCsv()
+      : exportActionAuditJson();
+    const blob = new Blob([content], {
+      type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `abasto-auditoria-${new Date().toISOString().slice(0, 10)}.${format}`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
 
   useEffect(() => {
     setIvaInput(String(settings.iva));
@@ -458,7 +482,48 @@ export function Settings() {
         <SaveBtn onClick={saveAlertas} saved={savedAlertas} disabled={isLoading || isSaving} />
       </Section>
 
-      {/* ── 6. Zona de peligro ── */}
+      {/* ── 6. Auditoría local ── */}
+      <Section
+        key={`audit-${auditVersion}`}
+        title="📋 Auditoría local"
+        subtitle="Eventos guardados en este navegador. La versión remota será la fuente de verdad en producción."
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {getActionAuditEvents().length} eventos registrados
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => downloadAudit('csv')}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Descargar CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadAudit('json')}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Descargar JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('¿Eliminar todos los eventos de auditoría de este navegador?')) {
+                  clearActionAudit();
+                  setAuditVersion((value) => value + 1);
+                }
+              }}
+              className="rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
+            >
+              Limpiar
+            </button>
+          </div>
+        </div>
+      </Section>
+
+      {/* ── 7. Zona de peligro ── */}
       <Section
         title="⚠️ Zona de peligro"
         subtitle="Acciones irreversibles. Úsalas con precaución."

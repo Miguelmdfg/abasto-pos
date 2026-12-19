@@ -2,7 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { readLocalStorage, writeLocalStorage } from './storage';
 import { isSupabaseConfigured, supabase } from './supabase';
-import { useAuth } from './auth';
+import { useAuth } from './auth-context';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

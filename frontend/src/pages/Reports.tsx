@@ -355,17 +355,6 @@ export function Reports() {
             </Card.Content>
           </Card>
 
-          {/* Placeholders */}
-          <Card className="border border-dashed border-slate-300 dark:border-slate-700">
-            <Card.Content className="p-6 text-center">
-              <p className="text-sm font-semibold text-slate-400">📋 Resumen y exportación de cierres de caja — pendiente</p>
-            </Card.Content>
-          </Card>
-          <Card className="border border-dashed border-slate-300 dark:border-slate-700">
-            <Card.Content className="p-6 text-center">
-              <p className="text-sm font-semibold text-slate-400">🏭 Proveedores — disponible cuando se implemente el módulo de proveedores</p>
-            </Card.Content>
-          </Card>
         </div>
       )}
 

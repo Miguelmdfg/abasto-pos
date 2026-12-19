@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactEl
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
 import { useExchangeRate } from '../lib/exchange-rate';
-import { useAuth } from '../lib/auth';
+import { useAuth } from '../lib/auth-context';
 import { SectionTabs } from '../components/SectionTabs';
 import {
   adjustCatalogStock,

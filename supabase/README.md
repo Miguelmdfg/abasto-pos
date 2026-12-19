@@ -65,6 +65,12 @@ La Edge Function `invite-user` completa el flujo de invitaciones. Estos cambios 
 
 No ejecutar otra vez las siete migraciones existentes en el proyecto remoto. Para cambios futuros, agregar una nueva migracion numerada, revisar primero su efecto y aplicarla mediante Supabase CLI autorizada o SQL Editor.
 
+### Verificación remota del 2026-12-14
+
+Se confirmó en modo de solo lectura que el proyecto `abasto-pos` está activo, tiene solo las siete migraciones enumeradas arriba y no tiene Edge Functions desplegadas. El Advisor reporta protección de contraseña filtrada desactivada y seis RPC `SECURITY DEFINER` ejecutables por `authenticated`; los RPC de escritura revisados verifican el perfil/rol dentro de su cuerpo. También se confirmó que la policy `customers_read_authenticated` permite lectura a cualquier sesión autenticada sin comprobar `profiles.active`.
+
+Se preparó localmente `20261214000000_security_hardening.sql` para validar pagos, aplicar RLS de usuario activo a datos de negocio y avatares, y limitar el crédito por defecto de cajeros. **No se aplicó**. La rama de staging requiere confirmación de costo y no fue creada. No desplegar en el proyecto activo sin una restauración de backup y pruebas en un ambiente aislado.
+
 Estado de los cambios locales posteriores a la verificacion:
 
 - Se preparó `20261019150000_credit_note_operations.sql` y su adaptador frontend para clientes, ventas a crédito, consulta de cartera y pagos en Bs. **No ejecutar ni desplegar esta migración** hasta contar con una copia restaurable y completar la revisión/QA de seguridad y negocio. Abonos en USD están bloqueados hasta tener un tipo de cambio autoritativo persistido en el servidor.

@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
-import { canAccessPath, useAuth } from './lib/auth';
+import { useAuth } from './lib/auth-context';
+import { canAccessPath } from './lib/auth-helpers';
 
 const Costs = lazy(() => import('./pages/Costs').then(({ Costs }) => ({ default: Costs })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then(({ Dashboard }) => ({ default: Dashboard })));
